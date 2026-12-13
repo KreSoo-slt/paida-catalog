@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Phone, MapPin, Clock, MessageCircle } from 'lucide-react';
+import { Phone, MapPin, Clock, Mail, MessageCircle } from 'lucide-react';
 
 export function Footer() {
   return (
@@ -23,8 +23,8 @@ export function Footer() {
 
           {/* Navigation */}
           <div>
-            <h4 className="font-semibold mb-4">Информация</h4>
-            <nav className="flex flex-col gap-2">
+            <h4 className="font-semibold mb-4">Покупателям</h4>
+            <nav aria-label="Покупателям" className="flex flex-col gap-2">
               <Link to="/about" className="text-muted-foreground hover:text-primary transition-colors text-sm">
                 О компании
               </Link>
@@ -33,6 +33,12 @@ export function Footer() {
               </Link>
               <Link to="/payment" className="text-muted-foreground hover:text-primary transition-colors text-sm">
                 Оплата
+              </Link>
+              <Link to="/returns" className="text-muted-foreground hover:text-primary transition-colors text-sm">
+                Возврат и обмен
+              </Link>
+              <Link to="/privacy" className="text-muted-foreground hover:text-primary transition-colors text-sm">
+                Конфиденциальность
               </Link>
               <Link to="/contacts" className="text-muted-foreground hover:text-primary transition-colors text-sm">
                 Контакты
@@ -60,9 +66,13 @@ export function Footer() {
                 <MessageCircle className="h-4 w-4" />
                 WhatsApp
               </a>
+              <a href="mailto:erj1989777@gmail.com" className="flex items-center gap-2 text-muted-foreground hover:text-primary text-sm">
+                <Mail className="h-4 w-4 shrink-0" />
+                erj1989777@gmail.com
+              </a>
               <div className="flex items-start gap-2 text-muted-foreground text-sm">
                 <MapPin className="h-4 w-4 shrink-0 mt-0.5" />
-                <span>г. Караганда</span>
+                <span>Караганда, Казахстан</span>
               </div>
             </div>
           </div>

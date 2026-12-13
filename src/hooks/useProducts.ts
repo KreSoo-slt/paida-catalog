@@ -23,14 +23,22 @@ export function useProduct(slug: string | undefined) {
     queryFn: async () => {
       if (!slug) return null;
       
-      const { data, error } = await supabase
+      const findProduct = (column: 'slug' | 'id') => supabase
         .from('products')
         .select('*')
-        .eq('slug', slug)
+        .eq('archived', false)
+        .eq(column, slug)
         .maybeSingle();
-      
-      if (error) throw error;
-      return data as Product | null;
+
+      const bySlug = await findProduct('slug');
+      if (bySlug.error) throw bySlug.error;
+      if (bySlug.data) return bySlug.data as Product;
+
+      // Older catalog entries can have an ID but no slug.
+      if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(slug)) return null;
+      const byId = await findProduct('id');
+      if (byId.error) throw byId.error;
+      return byId.data as Product | null;
     },
     enabled: !!slug,
   });
