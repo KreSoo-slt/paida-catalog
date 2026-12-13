@@ -1,4 +1,5 @@
-import { useParams, Link } from 'react-router-dom';
+import { useLayoutEffect } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Loader2, ShoppingCart, MessageCircle, ArrowLeft } from 'lucide-react';
 import { useProduct } from '@/hooks/useProducts';
 import { useCart } from '@/hooks/useCart';
@@ -12,6 +13,16 @@ const ProductPage = () => {
   const { slug } = useParams<{ slug: string }>();
   const { data: product, isLoading, error } = useProduct(slug);
   const { addItem, setCartOpen } = useCart();
+
+  const location = useLocation();
+  const navigate = useNavigate();
+  const returnToCatalog = () => {
+    if (location.state?.fromCatalog) navigate(-1);
+    else navigate('/', { replace: true });
+  };
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [slug]);
 
   const handleAddToCart = () => {
     if (!product) return;
@@ -37,8 +48,8 @@ const ProductPage = () => {
 
   // Build breadcrumbs
   const breadcrumbItems = product ? [
-    ...(product.category ? [{ label: product.category, href: `/?category=${product.category}` }] : []),
-    ...(product.subcategory ? [{ label: product.subcategory, href: `/?category=${product.category}&subcategory=${product.subcategory}` }] : []),
+    ...(product.category ? [{ label: product.category, href: `/?category=${encodeURIComponent(product.category || '')}` }] : []),
+    ...(product.subcategory ? [{ label: product.subcategory, href: `/?category=${encodeURIComponent(product.category || '')}&subcategory=${encodeURIComponent(product.subcategory)}` }] : []),
     { label: product.name || 'Товар' },
   ] : [{ label: 'Товар' }];
 
@@ -46,8 +57,12 @@ const ProductPage = () => {
     return (
       <div className="min-h-screen flex flex-col bg-background">
         <Header />
-        <main className="flex-1 flex items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <main className="flex-1 container py-6">
+          <Button variant="outline" onClick={returnToCatalog}>
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Назад в каталог
+          </Button>
+          <Loader2 className="mx-auto my-20 h-8 w-8 animate-spin text-primary" />
         </main>
         <Footer />
       </div>
@@ -60,13 +75,11 @@ const ProductPage = () => {
         <Header />
         <main className="flex-1 container py-12">
           <div className="text-center py-20">
-            <p className="text-xl font-medium mb-4">Товар не найден</p>
-            <Link to="/">
-              <Button variant="outline">
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Вернуться в каталог
-              </Button>
-            </Link>
+            <p className="text-xl font-medium mb-4">{error ? 'Не удалось загрузить товар' : 'Товар не найден'}</p>
+            <Button onClick={returnToCatalog} variant="outline">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Вернуться в каталог
+            </Button>
           </div>
         </main>
         <Footer />
@@ -84,13 +97,14 @@ const ProductPage = () => {
           <Breadcrumbs items={breadcrumbItems} className="mb-6" />
 
           {/* Back link */}
-          <Link 
-            to="/" 
+          <button
+            type="button"
+            onClick={returnToCatalog}
             className="inline-flex items-center text-muted-foreground hover:text-primary transition-colors mb-6"
           >
             <ArrowLeft className="h-4 w-4 mr-1" />
             Назад в каталог
-          </Link>
+          </button>
 
           {/* Product content */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -109,7 +123,7 @@ const ProductPage = () => {
               {product.category && (
                 <div className="text-sm text-muted-foreground">
                   {product.category}
-                  {product.subcategory && ` / ${product.subcategory}`}
+                  {product.subcategory && ` / ${encodeURIComponent(product.subcategory)}`}
                 </div>
               )}
 
@@ -150,13 +164,13 @@ const ProductPage = () => {
                 <div className="bg-muted rounded-lg p-4">
                   <h3 className="font-medium text-sm mb-1">Доставка</h3>
                   <p className="text-sm text-muted-foreground">
-                    Бесплатно от 50 000 ₸
+                    По Караганде — платно. Самовывоз со склада — бесплатно.
                   </p>
                 </div>
                 <div className="bg-muted rounded-lg p-4">
                   <h3 className="font-medium text-sm mb-1">Оплата</h3>
                   <p className="text-sm text-muted-foreground">
-                    Наличные, перевод, безнал
+                    Наличные, безналичный расчёт и удалённая оплата
                   </p>
                 </div>
               </div>

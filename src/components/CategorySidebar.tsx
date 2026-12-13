@@ -11,8 +11,8 @@ interface CategorySidebarProps {
   selectedSubcategory: string | null;
   priceRange: [number, number];
   maxPrice: number;
-  onCategoryChange: (category: string | null) => void;
-  onSubcategoryChange: (subcategory: string | null) => void;
+  onCategoryChange: (category: string | null, subcategory: string | null) => void;
+  onClear: () => void;
   onPriceChange: (range: [number, number]) => void;
 }
 
@@ -29,7 +29,7 @@ export function CategorySidebar({
   priceRange,
   maxPrice,
   onCategoryChange,
-  onSubcategoryChange,
+  onClear,
   onPriceChange,
 }: CategorySidebarProps) {
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(
@@ -68,26 +68,9 @@ export function CategorySidebar({
   };
 
   const handleCategoryClick = (cat: string) => {
-    if (selectedCategory === cat) {
-      onCategoryChange(null);
-      onSubcategoryChange(null);
-    } else {
-      onCategoryChange(cat);
-      onSubcategoryChange(null);
-      setExpandedCategories((prev) => new Set(prev).add(cat));
-    }
-  };
-
-  const handleSubcategoryClick = (cat: string, sub: string) => {
-    onCategoryChange(cat);
-    if (selectedSubcategory === sub) onSubcategoryChange(null);
-    else onSubcategoryChange(sub);
-  };
-
-  const clearFilters = () => {
-    onCategoryChange(null);
-    onSubcategoryChange(null);
-    onPriceChange([0, maxPrice]);
+    const next = selectedCategory === cat ? null : cat;
+    onCategoryChange(next, null);
+    if (next) setExpandedCategories((prev) => new Set(prev).add(next));
   };
 
   return (
@@ -99,7 +82,7 @@ export function CategorySidebar({
             Фильтры
           </h3>
           {(selectedCategory || selectedSubcategory || priceRange[0] > 0 || priceRange[1] < maxPrice) && (
-            <Button variant="ghost" size="sm" onClick={clearFilters} className="text-xs">
+            <Button variant="ghost" size="sm" onClick={onClear} className="text-xs">
               Сбросить
             </Button>
           )}
@@ -108,7 +91,7 @@ export function CategorySidebar({
         <div className="mb-6">
           <h4 className="text-sm font-medium text-muted-foreground mb-3">Категории</h4>
           <button
-            onClick={() => handleCategoryClick('')}
+            onClick={() => onCategoryChange(null, null)}
             className={cn(
               "w-full text-left py-2 px-3 rounded-md text-sm transition-colors mb-1",
               !selectedCategory ? "bg-primary text-primary-foreground font-medium" : "hover:bg-muted text-foreground"
@@ -140,7 +123,7 @@ export function CategorySidebar({
                     {cat.subcategories.map((sub) => (
                       <button
                         key={sub.name}
-                        onClick={() => handleSubcategoryClick(cat.name, sub.name)}
+                        onClick={() => onCategoryChange(cat.name, selectedCategory === cat.name && selectedSubcategory === sub.name ? null : sub.name)}
                         className={cn(
                           "w-full text-left py-1.5 px-2 rounded-md text-sm transition-colors",
                           selectedSubcategory === sub.name ? "bg-accent text-accent-foreground font-medium" : "hover:bg-muted text-muted-foreground"

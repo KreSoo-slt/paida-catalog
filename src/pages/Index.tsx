@@ -1,5 +1,5 @@
-import { useState, useMemo, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useMemo, useLayoutEffect } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { Loader2, Package } from 'lucide-react';
 import { useProducts } from '@/hooks/useProducts';
 import { Header } from '@/components/Header';
@@ -16,43 +16,45 @@ const Index = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: products = [], isLoading, error } = useProducts();
 
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
-  const [priceRange, setPriceRange] = useState<[number, number]>([0, 1000000]);
-  const [currentPage, setCurrentPage] = useState(1);
-
+  const location = useLocation();
+  const selectedCategory = searchParams.get('category');
+  const selectedSubcategory = searchParams.get('subcategory');
   const searchQuery = searchParams.get('search') || '';
+  const maxPrice = useMemo(() => products.reduce((max, product) => Math.max(max, product.price || 0), 100000), [products]);
+  const minPrice = Math.min(maxPrice, Math.max(0, Number(searchParams.get('min')) || 0));
+  const upperBound = Number(searchParams.get('max') ?? maxPrice);
+  const highestPrice = Math.max(minPrice, Math.min(maxPrice, Number.isFinite(upperBound) ? upperBound : maxPrice));
 
-  // Calculate max price
-  const maxPrice = useMemo(() => {
-    const prices = products.map((p) => p.price || 0);
-    return Math.max(...prices, 100000);
-  }, [products]);
-
-  // Initialize price range when products load
-  useEffect(() => {
-    if (products.length > 0 && priceRange[1] === 1000000) {
-      setPriceRange([0, maxPrice]);
+  function updateFilters(changes: Record<string, string | null>) {
+    const next = new URLSearchParams(searchParams);
+    next.delete('page');
+    for (const [key, value] of Object.entries(changes)) {
+      if (value === null) next.delete(key);
+      else next.set(key, value);
     }
-  }, [products, maxPrice]);
+    setSearchParams(next, { replace: true });
+  }
 
-  // Reset page when filters change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [selectedCategory, selectedSubcategory, priceRange, searchQuery]);
+  useLayoutEffect(() => {
+    if (isLoading || error) return;
+    const productAnchor = window.history.state?.catalogAnchor;
+    if (typeof productAnchor === 'string') {
+      document.getElementById(productAnchor)?.scrollIntoView({ block: 'center' });
+    }
+  }, [location.key, isLoading, error]);
 
   // Filter products
   const filteredProducts = useMemo(() => {
     return products.filter((product) => {
       // Category filter
-      if (selectedCategory && product.category !== selectedCategory) return false;
+      if (selectedCategory && (product.category || 'Без категории') !== selectedCategory) return false;
       
       // Subcategory filter
       if (selectedSubcategory && product.subcategory !== selectedSubcategory) return false;
       
       // Price filter
       const price = product.price || 0;
-      if (price < priceRange[0] || price > priceRange[1]) return false;
+      if (price < minPrice || price > highestPrice) return false;
       
       // Search filter
       if (searchQuery) {
@@ -67,10 +69,12 @@ const Index = () => {
       
       return true;
     });
-  }, [products, selectedCategory, selectedSubcategory, priceRange, searchQuery]);
+  }, [products, selectedCategory, selectedSubcategory, minPrice, highestPrice, searchQuery]);
 
   // Paginate
   const totalPages = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE);
+  const requestedPage = Number(searchParams.get('page'));
+  const currentPage = Math.max(1, Math.min(totalPages, Number.isSafeInteger(requestedPage) ? requestedPage : 1));
   const paginatedProducts = filteredProducts.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
     currentPage * ITEMS_PER_PAGE
@@ -82,7 +86,7 @@ const Index = () => {
     if (searchQuery) {
       items.push({ label: `Поиск: "${searchQuery}"` });
     } else if (selectedCategory) {
-      items.push({ label: selectedCategory, href: `/?category=${selectedCategory}` });
+      items.push({ label: selectedCategory, href: `/?category=${encodeURIComponent(selectedCategory)}` });
       if (selectedSubcategory) {
         items.push({ label: selectedSubcategory });
       }
@@ -107,11 +111,14 @@ const Index = () => {
               products={products}
               selectedCategory={selectedCategory}
               selectedSubcategory={selectedSubcategory}
-              priceRange={priceRange}
+              priceRange={[minPrice, highestPrice]}
               maxPrice={maxPrice}
-              onCategoryChange={setSelectedCategory}
-              onSubcategoryChange={setSelectedSubcategory}
-              onPriceChange={setPriceRange}
+              onCategoryChange={(category, subcategory) => updateFilters({ category, subcategory })}
+              onPriceChange={([min, max]) => updateFilters({
+                min: min > 0 ? String(min) : null,
+                max: max < maxPrice ? String(max) : null,
+              })}
+              onClear={() => updateFilters({ category: null, subcategory: null, min: null, max: null })}
             />
 
             {/* Products */}
@@ -169,7 +176,10 @@ const Index = () => {
                   <Pagination
                     currentPage={currentPage}
                     totalPages={totalPages}
-                    onPageChange={setCurrentPage}
+                    onPageChange={(page) => {
+                      updateFilters({ page: page > 1 ? String(page) : null });
+                      window.scrollTo(0, 0);
+                    }}
                   />
                 </>
               )}

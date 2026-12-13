@@ -48,6 +48,16 @@ const Contacts = () => {
                 </a>
               </div>
 
+              <div className="bg-card border border-border rounded-lg p-6">
+                <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-4">
+                  <Mail className="h-6 w-6 text-primary" />
+                </div>
+                <h3 className="font-semibold text-lg mb-2">Email</h3>
+                <a href="mailto:erj1989777@gmail.com" className="text-primary hover:underline">
+                  erj1989777@gmail.com
+                </a>
+              </div>
+
               {/* Address */}
               <div className="bg-card border border-border rounded-lg p-6">
                 <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-4">

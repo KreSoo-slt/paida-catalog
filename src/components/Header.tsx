@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Search, Phone, ShoppingCart, Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,7 +14,10 @@ const navLinks = [
 ];
 
 export function Header() {
-  const [searchQuery, setSearchQuery] = useState('');
+  const [params] = useSearchParams();
+  const activeSearch = params.get('search') || '';
+  const [searchQuery, setSearchQuery] = useState(activeSearch);
+  useEffect(() => setSearchQuery(activeSearch), [activeSearch]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
   const { items, toggleCart } = useCart();

@@ -3,13 +3,13 @@ import { ShoppingCart, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/hooks/useCart';
 import { Product } from '@/lib/supabase';
-import { cn } from '@/lib/utils';
 
 interface ProductCardProps {
   product: Product;
 }
 
 export function ProductCard({ product }: ProductCardProps) {
+  const anchor = `product-${product.id}`;
   const { addItem, setCartOpen } = useCart();
 
   const handleAddToCart = (e: React.MouseEvent) => {
@@ -30,8 +30,15 @@ export function ProductCard({ product }: ProductCardProps) {
   };
 
   return (
-    <article className="group bg-card rounded-lg border border-border overflow-hidden transition-all duration-300 hover:shadow-lg hover:border-primary/20">
-      <Link to={`/product/${product.slug || product.id}`} className="block">
+    <article id={anchor} className="group bg-card rounded-lg border border-border overflow-hidden transition-all duration-300 hover:shadow-lg hover:border-primary/20">
+      <Link
+        to={`/product/${encodeURIComponent(product.slug || product.id)}`}
+        state={{ fromCatalog: true }}
+        onClick={() => {
+          window.history.replaceState({ ...window.history.state, catalogAnchor: anchor }, '');
+        }}
+        className="block"
+      >
         {/* Image */}
         <div className="relative aspect-square bg-muted overflow-hidden">
           <img
